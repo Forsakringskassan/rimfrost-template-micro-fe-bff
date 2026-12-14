@@ -51,12 +51,15 @@ public class TemplateBFFController implements TemplateBffControllerApi
       LOGGER.debug("GET /api/task/{}", handlaggningId);
       return withLogContext(handlaggningId, () -> {
          BackendGetResponse response = backendClient.getTask(handlaggningId.toString());
+         if (response == null || response.data() == null)
+         {
+            // An answer without data is an upstream error, not an empty task, and nothing is shown or logged
+            throw new IllegalStateException("Backend response has no data for handlaggning " + handlaggningId);
+         }
          // Only data is sent to the frontend; informationsaccess is published as an iloggning event.
          // Map before publishing, so that what is logged is exactly what is shown.
-         GetTaskResponse task = GetTaskResponseMapper.toGetTaskResponse(handlaggningId,
-               response == null ? null : response.data());
-         informationsaccessPublisher.publish(handlaggningId.toString(),
-               response == null ? null : response.informationsaccess(), task);
+         GetTaskResponse task = GetTaskResponseMapper.toGetTaskResponse(handlaggningId, response.data());
+         informationsaccessPublisher.publish(handlaggningId.toString(), response.informationsaccess(), task);
          return task;
       });
    }

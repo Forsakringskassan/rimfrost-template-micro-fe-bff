@@ -31,6 +31,7 @@ Krav: [docs/krav.md](docs/krav.md) · Teknisk spec: [docs/teknisk-spec.md](docs/
 |---|---|---|
 | `BACKEND_URL` | Regeltjänstens bas-URL, utan avslutande `/` | `http://localhost:8080/regel/bekraftabeslut` |
 | `CORS_ORIGINS` | Tillåtna ursprung | `http://localhost:3000,http://localhost:3030` |
+| `CORS_ALLOW_CREDENTIALS` | Tillåt cookies cross-origin | `false` |
 | `KAFKA_BOOTSTRAP_SERVERS` | Kafka för iloggning-event | — |
 | `MP_MESSAGING_OUTGOING_ILOGG_EVENT_TOPIC` | Topic för iloggning-event | `informationsaccess` |
 

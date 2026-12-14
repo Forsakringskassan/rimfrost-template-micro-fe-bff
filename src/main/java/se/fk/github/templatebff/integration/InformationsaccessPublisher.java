@@ -42,11 +42,11 @@ public class InformationsaccessPublisher
     */
    public void publish(String handlaggningId, BackendInformationsaccess informationsaccess, Object visadInformation)
    {
-      if (informationsaccess == null)
+      if (!isComplete(informationsaccess))
       {
-         // TMBF-FR-03.3: without informationsaccess data the access cannot be logged
+         // TMBF-FR-03.3: without complete informationsaccess data the access cannot be logged
          throw new InformationsaccessPublishException(
-               "Backend response has no informationsaccess for handlaggning " + handlaggningId, null);
+               "Backend response has no complete informationsaccess for handlaggning " + handlaggningId, null);
       }
 
       var event = new InformationsaccessEvent();
@@ -55,8 +55,8 @@ public class InformationsaccessPublisher
       event.setTidpunkt(OffsetDateTime.now());
       event.setKalla(KALLA);
       event.setHandlaggningId(handlaggningId);
-      event.setUppgiftId(String.valueOf(informationsaccess.uppgiftId()));
-      event.setRegelId(String.valueOf(informationsaccess.regelId()));
+      event.setUppgiftId(informationsaccess.uppgiftId().toString());
+      event.setRegelId(informationsaccess.regelId().toString());
       event.setRegelVersion(informationsaccess.regelVersion());
       event.setVisadInformation(objectMapper.convertValue(visadInformation, MAP_TYPE));
 
@@ -72,12 +72,19 @@ public class InformationsaccessPublisher
       }
    }
 
+   // uppgiftId, regelId and anvandare are required in the iloggning event (rimfrost-service-iloggning-asyncapi)
+   private static boolean isComplete(BackendInformationsaccess informationsaccess)
+   {
+      return informationsaccess != null
+            && informationsaccess.uppgiftId() != null
+            && informationsaccess.regelId() != null
+            && informationsaccess.anvandare() != null
+            && informationsaccess.anvandare().typId() != null
+            && informationsaccess.anvandare().varde() != null;
+   }
+
    private static Idtyp toIdtyp(BackendAnvandare anvandare)
    {
-      if (anvandare == null)
-      {
-         return null;
-      }
       var idtyp = new Idtyp();
       idtyp.setTypId(anvandare.typId());
       idtyp.setVarde(anvandare.varde());

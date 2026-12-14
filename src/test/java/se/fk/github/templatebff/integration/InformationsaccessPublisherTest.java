@@ -99,6 +99,23 @@ class InformationsaccessPublisherTest
       Mockito.verify(iLogg, Mockito.never()).publish(Mockito.any());
    }
 
+   @Test
+   @DisplayName("TMBF-FR-03.3: Ofullständig informationsaccessdata ger fel och inget publiceras")
+   void publish_throws_whenInformationsaccessIncomplete() throws ILoggException
+   {
+      var utanUppgift = new BackendInformationsaccess(null, REGEL_ID, "1", new BackendAnvandare(ANVANDARE_TYP_ID, "H123456"));
+      var utanRegel = new BackendInformationsaccess(UPPGIFT_ID, null, "1", new BackendAnvandare(ANVANDARE_TYP_ID, "H123456"));
+      var utanAnvandare = new BackendInformationsaccess(UPPGIFT_ID, REGEL_ID, "1", null);
+      var utanVarde = new BackendInformationsaccess(UPPGIFT_ID, REGEL_ID, "1", new BackendAnvandare(ANVANDARE_TYP_ID, null));
+
+      for (var informationsaccess : java.util.List.of(utanUppgift, utanRegel, utanAnvandare, utanVarde))
+      {
+         assertThrows(InformationsaccessPublishException.class,
+               () -> publisher.publish(HANDLAGGNING_ID, informationsaccess, VISAD_INFORMATION));
+      }
+      Mockito.verify(iLogg, Mockito.never()).publish(Mockito.any());
+   }
+
    private InformationsaccessEvent publishedEvent() throws ILoggException
    {
       var captor = ArgumentCaptor.forClass(InformationsaccessEvent.class);

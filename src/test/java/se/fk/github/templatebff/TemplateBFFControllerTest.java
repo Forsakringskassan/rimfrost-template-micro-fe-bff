@@ -156,6 +156,32 @@ class TemplateBFFControllerTest
    }
 
    @Test
+   @DisplayName("TMBF-FR-03.3: Saknas data i backendens svar returneras fel utan event")
+   void getTask_returns500WithoutEvent_whenDataMissing()
+   {
+      stubTask("""
+            {
+              "informationsaccess": {
+                "uppgiftId": "%s",
+                "regelId": "%s",
+                "regelVersion": "1",
+                "anvandare": { "typId": "%s", "varde": "H123456" }
+              }
+            }
+            """.formatted(UPPGIFT_ID, REGEL_ID, ANVANDARE_TYP_ID));
+
+      given()
+            .when()
+            .get("/api/task/" + TEST_ID)
+            .then()
+            .statusCode(500)
+            .body("error", equalTo("Internal server error"))
+            .body("kund", nullValue());
+
+      assertTrue(inMemoryConnector.sink("ilogg-event").received().isEmpty());
+   }
+
+   @Test
    @DisplayName("TMBF-FR-02.2: Ogiltigt UUID som handlaggningId ger 404 utan anrop till backend")
    void getTask_returns404_whenHandlaggningIdIsNotUuid()
    {
@@ -163,7 +189,8 @@ class TemplateBFFControllerTest
             .when()
             .get("/api/task/inte-ett-uuid")
             .then()
-            .statusCode(404);
+            .statusCode(404)
+            .body("error", notNullValue());
 
       WireMockTestResource.getServer().verify(0, getRequestedFor(anyUrl()));
    }

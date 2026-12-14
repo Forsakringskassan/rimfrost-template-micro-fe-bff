@@ -18,13 +18,14 @@ final class GetTaskResponseMapper
    {
       return new GetTaskResponse()
             .handlaggningId(handlaggningId)
-            .kund(toKund(data == null ? null : data.kund()));
+            .kund(toKund(data.kund()));
    }
 
    private static Kund toKund(BackendKund kund)
    {
       if (kund == null)
       {
+         // kund is required in the BFF spec, so a missing kund is sent as an empty object
          return new Kund();
       }
       return new Kund()

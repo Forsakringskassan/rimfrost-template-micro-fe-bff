@@ -55,6 +55,9 @@ Kafka av `smallrye-in-memory`.
 | `quarkus.rest-client.backend.url` (`BACKEND_URL`) | Bas-URL till bakomliggande tjänst | `http://localhost:8080/regel/bekraftabeslut` |
 | `CORS_ORIGINS` | Tillåtna ursprung för CORS | Lokala mikrofrontend-portar |
 | `quarkus.http.port` | Lyssningsport | `9009` |
+| `CORS_ALLOW_CREDENTIALS` | Tillåt cookies cross-origin | `false` |
+| `KAFKA_BOOTSTRAP_SERVERS` | Kafka för iloggning-event | — |
+| `MP_MESSAGING_OUTGOING_ILOGG_EVENT_TOPIC` | Topic för iloggning-event | `informationsaccess` |
 
 ## Liveness
 
@@ -64,5 +67,6 @@ Kafka av `smallrye-in-memory`.
 
 | Begränsning | Föreslagen åtgärd |
 |---|---|
+| PATCH-bodyn (`BackendPatchRequest`) är ett exempel och matchar inte standard-`BACKEND_URL` (bekraftabeslut kräver även `beslut`) | Byt mot den egna regeltjänstens modell |
 | Regeltjänstens data är handskrivna exempelrecords (`model/Backend*`) | Byt mot regeltjänstens `-openapi-jaxrs-spec`-modeller, som `rimfrost-regel-rtf-manuell-bff` gör |
 | Behållarens namn/grupp är platshållarvärden som måste bytas ut manuellt | Automatisera eller tydliggör bytet i dokumentationen |
