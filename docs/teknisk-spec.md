@@ -2,35 +2,51 @@
 
 ## Översikt
 
-Quarkus-mall för en synkron REST BFF, utan egen datalagring och utan meddelandeintegration.
-Demonstrerar ett enda REST-klientintegrationsmönster mot en bakomliggande tjänst. Avsedd att
+Quarkus-mall för en synkron REST BFF utan egen datalagring. Implementerar det genererade
+API-gränssnittet från `rimfrost-template-micro-fe-bff-openapi`, anropar en manuell regeltjänst via
+ett REST-klientgränssnitt och publicerar iloggning-event för den information som visas. Avsedd att
 kopieras, inte driftsättas som den är.
 
 ## Komponentstruktur
 
 ```text
 src/main/java/se/fk/github/templatebff
-├── TemplateBFFController      # Exempeländpunkter
-├── integration/BackendClient   # REST-klientmönster mot en bakomliggande tjänst
-├── GlobalExceptionMapper (motsv.) # Enhetlig felmappning
-└── model/                     # TaskRequest, PatchTaskRequest, PatchTaskBody
+├── TemplateBFFController                    # implements TemplateBffControllerApi (genererat)
+├── GetTaskResponseMapper                    # Backendens data → genererad GetTaskResponse
+├── integration/BackendClient                # REST-klient mot regeltjänsten
+├── integration/InformationsaccessPublisher  # Iloggning-event via ILogg (rimfrost-framework-bff)
+├── health/HealthCheckProducer               # Readiness mot regeltjänsten
+└── model/Backend*                           # Regeltjänstens svar och PATCH-body
 ```
+
+Felmappning (`GlobalExceptionMapper`), vidarebefordran av `Authorization` och `ILogg` kommer från
+`rimfrost-framework-bff`.
 
 ## API-specifikationer
 
-Illustrativa exempeländpunkter, ingen riktig specifikation:
+Specen ligger i `rimfrost-template-micro-fe-bff-openapi` (`openapi.yaml`). Interfacet
+`TemplateBffControllerApi` och modellerna kommer från `-jaxrs-spec`-artefakten.
 
-| Metod | Sökväg | Beskrivning |
-|---|---|---|
-| GET | `/api/health` | Egen hälsokontroll |
-| POST | `/api/task` | Exempel: hämta ärendedata |
-| PATCH | `/api/task` | Exempel: uppdatera ärendedata |
-| POST | `/api/task/done` | Exempel: slutföra ärende (kräver auktoriseringsuppgifter) |
-| GET | `/api/uppgiftsbeskrivning` | Exempel: hämta hjälptext |
+| Metod | Sökväg | Beskrivning | Anrop mot regeltjänsten |
+|---|---|---|---|
+| GET | `/api/health` | Egen hälsokontroll | — |
+| GET | `/api/task/{handlaggningId}` | Hämta ärendedata (`GetTaskResponse`) och iloggning | `GET /{handlaggningId}` |
+| PATCH | `/api/task/{handlaggningId}` | Spara bedömning (`PatchTaskRequest`) | `PATCH /{handlaggningId}` |
+| POST | `/api/task/{handlaggningId}/done` | Markera uppgiften som klar | `POST /{handlaggningId}/done` |
+| GET | `/api/uppgiftsbeskrivning` | Hämta hjälptext | `GET /utokadUppgiftsbeskrivning` |
+
+Regeltjänsten svarar på `GET /{handlaggningId}` med `{data, informationsaccess}` (FRMM-FR-09.1).
+Bara det som mappas till `GetTaskResponse` skickas till FE:n, och samma innehåll loggas som visad
+information.
 
 ## Kafka-integration
 
-Ingen. Mallen ger inget exempel på meddelandeintegration.
+| Kanal | Riktning | Topic | Innehåll |
+|---|---|---|---|
+| `ilogg-event` | Ut | `informationsaccess` (`MP_MESSAGING_OUTGOING_ILOGG_EVENT_TOPIC`) | `InformationsaccessEvent` via `ILogg` |
+
+Kan eventet inte publiceras svarar BFF:en 500 utan ärendedata (TMBF-FR-03.3). I testerna ersätts
+Kafka av `smallrye-in-memory`.
 
 ## Konfiguration
 
@@ -48,7 +64,5 @@ Ingen. Mallen ger inget exempel på meddelandeintegration.
 
 | Begränsning | Föreslagen åtgärd |
 |---|---|
-| Ingen README finns i repot som förklarar att det är en mall och hur den ska användas | Återskapa en introduktionsdokumentation |
-| Svarsdata är otypad (skickas vidare som rå JSON) — inget exempel finns på svarsmodellering | Lägg till ett exempel om detta är ett vanligt behov |
-| Inget exempel på meddelandeintegration finns, trots att flera verkliga BFF:er i plattformen använder sådan | Bedöm om ett Kafka-exempel bör läggas till |
+| Regeltjänstens data är handskrivna exempelrecords (`model/Backend*`) | Byt mot regeltjänstens `-openapi-jaxrs-spec`-modeller, som `rimfrost-regel-rtf-manuell-bff` gör |
 | Behållarens namn/grupp är platshållarvärden som måste bytas ut manuellt | Automatisera eller tydliggör bytet i dokumentationen |
