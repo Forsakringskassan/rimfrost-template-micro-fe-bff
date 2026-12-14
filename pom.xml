@@ -19,6 +19,13 @@
       <version>0.0.4</version>
     </dependency>
 
+    <!-- Generated BFF API (interface and models) from rimfrost-template-micro-fe-bff-openapi -->
+    <dependency>
+      <groupId>se.fk.rimfrost.template.micro.fe.bff</groupId>
+      <artifactId>rimfrost-template-micro-fe-bff-openapi-jaxrs-spec</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+    </dependency>
+
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest-jackson</artifactId>
@@ -46,6 +53,12 @@
     </dependency>
 
     <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-junit5-mockito</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
       <groupId>io.rest-assured</groupId>
       <artifactId>rest-assured</artifactId>
       <scope>test</scope>
@@ -55,6 +68,12 @@
       <groupId>org.wiremock</groupId>
       <artifactId>wiremock</artifactId>
       <version>3.13.2</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>io.smallrye.reactive</groupId>
+      <artifactId>smallrye-reactive-messaging-in-memory</artifactId>
       <scope>test</scope>
     </dependency>
 

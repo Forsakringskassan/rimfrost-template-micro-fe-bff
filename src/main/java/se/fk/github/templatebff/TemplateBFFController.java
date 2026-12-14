@@ -1,97 +1,106 @@
 package se.fk.github.templatebff;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.validation.Valid;
-import jakarta.ws.rs.*;
-import jakarta.ws.rs.core.HttpHeaders;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.Path;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import se.fk.github.templatebff.integration.BackendClient;
-import se.fk.github.templatebff.model.PatchTaskBody;
-import se.fk.github.templatebff.model.PatchTaskRequest;
-import se.fk.github.templatebff.model.TaskRequest;
-import se.fk.rimfrost.framework.bff.errorhandling.ErrorResponse;
+import se.fk.github.templatebff.integration.InformationsaccessPublisher;
+import se.fk.github.templatebff.model.BackendGetResponse;
+import se.fk.github.templatebff.model.BackendPatchRequest;
+import se.fk.github.templatebff.model.BackendUpdateErsattning;
+import se.fk.github.templatebff.model.BackendUppgiftsbeskrivning;
 import se.fk.rimfrost.framework.bff.logging.LogContext;
+import se.fk.rimfrost.template.micro.fe.bff.jaxrsspec.controllers.generatedsource.TemplateBffControllerApi;
+import se.fk.rimfrost.template.micro.fe.bff.jaxrsspec.controllers.generatedsource.model.GetTaskResponse;
+import se.fk.rimfrost.template.micro.fe.bff.jaxrsspec.controllers.generatedsource.model.GetUppgiftsbeskrivningResponse;
+import se.fk.rimfrost.template.micro.fe.bff.jaxrsspec.controllers.generatedsource.model.HealthResponse;
+import se.fk.rimfrost.template.micro.fe.bff.jaxrsspec.controllers.generatedsource.model.PatchTaskRequest;
 
-import java.time.Instant;
-import java.util.Map;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 
-@Path("/api")
-@Produces(MediaType.APPLICATION_JSON)
-@Consumes(MediaType.APPLICATION_JSON)
-public class TemplateBFFController
+// Paths, parameters and validation come from the generated interface (rimfrost-template-micro-fe-bff-openapi).
+// The interface has no class-level @Path, so it is declared here to make this a REST resource.
+// The Authorization header is forwarded to the backend by rimfrost-framework-bff.
+@ApplicationScoped
+@Path("")
+public class TemplateBFFController implements TemplateBffControllerApi
 {
    private static final Logger LOGGER = LoggerFactory.getLogger(TemplateBFFController.class);
 
-   @Inject
    @RestClient
-   private BackendClient backendClient;
+   BackendClient backendClient;
 
-   @GET
-   @Path("/health")
-   public Response health()
+   @Inject
+   InformationsaccessPublisher informationsaccessPublisher;
+
+   @Override
+   public HealthResponse getHealth()
    {
-      return Response.ok(Map.of("status", "ok", "timestamp", Instant.now().toString())).build();
+      return new HealthResponse().status("ok").timestamp(OffsetDateTime.now());
    }
 
-   @POST
-   @Path("/task")
-   public Response getTask(@Valid TaskRequest body)
+   @Override
+   public GetTaskResponse getTask(UUID handlaggningId)
    {
-      LOGGER.debug("POST /api/task handlaggningId={}", body.handlaggningId());
-      return withLogContext(body.handlaggningId(), () -> {
-         JsonNode data = backendClient.getTask(body.handlaggningId());
-         return Response.ok(data).build();
+      LOGGER.debug("GET /api/task/{}", handlaggningId);
+      return withLogContext(handlaggningId, () -> {
+         BackendGetResponse response = backendClient.getTask(handlaggningId.toString());
+         // Only data is sent to the frontend; informationsaccess is published as an iloggning event.
+         // Map before publishing, so that what is logged is exactly what is shown.
+         GetTaskResponse task = GetTaskResponseMapper.toGetTaskResponse(handlaggningId,
+               response == null ? null : response.data());
+         informationsaccessPublisher.publish(handlaggningId.toString(),
+               response == null ? null : response.informationsaccess(), task);
+         return task;
       });
    }
 
-   @PATCH
-   @Path("/task")
-   public Response patchTask(@Valid PatchTaskRequest body)
+   @Override
+   public void patchTask(UUID handlaggningId, PatchTaskRequest body)
    {
-      LOGGER.debug("PATCH /api/task handlaggningId={}", body.handlaggningId());
-      return withLogContext(body.handlaggningId(), () -> {
-         backendClient.patchTask(body.handlaggningId(), new PatchTaskBody(body.ersattningId(), body.yrkandestatus()));
-         return Response.noContent().build();
-      });
+      LOGGER.debug("PATCH /api/task/{}", handlaggningId);
+      withLogContext(handlaggningId, () -> backendClient.patchTask(handlaggningId.toString(),
+            new BackendPatchRequest(List.of(new BackendUpdateErsattning(
+                  body.getErsattningId().toString(),
+                  body.getBeslutsutfall().toString())))));
    }
 
-   @POST
-   @Path("/task/done")
-   public Response taskDone(@Valid TaskRequest body, @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization)
+   @Override
+   public void taskDone(UUID handlaggningId)
    {
-      LOGGER.debug("POST /api/task/done handlaggningId={}", body.handlaggningId());
-      if (authorization == null || authorization.isBlank())
-      {
-         return Response.status(401).entity(new ErrorResponse("Authorization header required")).build();
-      }
-      return withLogContext(body.handlaggningId(), () -> {
-         backendClient.taskDone(body.handlaggningId());
-         return Response.noContent().build();
-      });
+      LOGGER.debug("POST /api/task/{}/done", handlaggningId);
+      withLogContext(handlaggningId, () -> backendClient.taskDone(handlaggningId.toString()));
    }
 
-   @GET
-   @Path("/uppgiftsbeskrivning")
-   public Response getUppgiftsbeskrivning()
+   @Override
+   public GetUppgiftsbeskrivningResponse getUppgiftsbeskrivning()
    {
       LOGGER.debug("GET /api/uppgiftsbeskrivning");
-      JsonNode data = backendClient.getUppgiftsbeskrivning();
-      return Response.ok(data).build();
+      BackendUppgiftsbeskrivning response = backendClient.getUppgiftsbeskrivning();
+      return new GetUppgiftsbeskrivningResponse().beskrivning(response == null ? null : response.beskrivning());
    }
 
    // Exceptions are left to propagate to the framework's GlobalExceptionMapper; this only
    // scopes the handlaggningId MDC key for the duration of the call.
-   private Response withLogContext(String handlaggningId, Supplier<Response> action)
+   private <T> T withLogContext(UUID handlaggningId, Supplier<T> action)
    {
-      try (LogContext ignored = LogContext.put("handlaggningId", handlaggningId))
+      try (LogContext ignored = LogContext.put("handlaggningId", handlaggningId.toString()))
       {
          return action.get();
       }
+   }
+
+   private void withLogContext(UUID handlaggningId, Runnable action)
+   {
+      withLogContext(handlaggningId, () -> {
+         action.run();
+         return null;
+      });
    }
 }
