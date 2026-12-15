@@ -23,7 +23,7 @@
     <dependency>
       <groupId>se.fk.rimfrost.template.micro.fe.bff</groupId>
       <artifactId>rimfrost-template-micro-fe-bff-openapi-jaxrs-spec</artifactId>
-      <version>0.1.0-SNAPSHOT</version>
+      <version>0.1.0</version>
     </dependency>
 
     <dependency>
