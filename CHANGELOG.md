@@ -2,6 +2,24 @@
 
 Changelog of rimfrost-template-micro-fe-bff.
 
+## 0.2.0 (2026-12-16)
+
+### Features
+
+-  implementera genererat BFF-API och ilogga informationsaccess (FKPOC-1595) ([8eece](https://github.com/Forsakringskassan/rimfrost-template-micro-fe-bff/commit/8eece408fd9bdb5) LisaWedin_Ductus)  
+
+### Bug Fixes
+
+-  åtgärda review-kommentarer (FKPOC-1595) ([f73d0](https://github.com/Forsakringskassan/rimfrost-template-micro-fe-bff/commit/f73d0ac356f9666) LisaWedin_Ductus)  
+
+### Dependency updates
+
+- update forsakringskassan/.github digest to 1c8b290 ([37584](https://github.com/Forsakringskassan/rimfrost-template-micro-fe-bff/commit/37584282ad1209f) renovate[bot])  
+### Other changes
+
+
+## rimfrost-1_3 (2026-11-16)
+
 ## 0.1.3 (2026-11-16)
 
 ### Bug Fixes
