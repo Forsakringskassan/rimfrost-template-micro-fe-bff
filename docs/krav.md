@@ -30,6 +30,8 @@ integration som övriga BFF:er i plattformen.
   ärendedata hos en bakomliggande tjänst.
 - **TMBF-FR-01.3** Mallen ska tillhandahålla exempel på en ändpunkt som kräver
   auktoriseringsuppgifter och vidarebefordrar dem oförändrade till en bakomliggande tjänst.
+  Vidarebefordran sköts av det delade BFF-ramverket, och den bakomliggande tjänstens svar på
+  saknade eller ogiltiga uppgifter skickas vidare.
 - **TMBF-FR-01.4** Mallen ska tillhandahålla exempel på en ändpunkt för att slutföra ett ärende.
 - **TMBF-FR-01.5** Mallen ska tillhandahålla en egen hälsokontrolländpunkt utöver ramverkets
   standardhälsokontroller.
@@ -40,6 +42,25 @@ integration som övriga BFF:er i plattformen.
   konsekvent felrespons utan att exponera interna feldetaljer.
 - **TMBF-FR-02.2** Mallen ska demonstrera indatavalidering på inkommande förfrågningar med
   automatiskt felsvar vid ogiltig indata.
+
+### TMBF-FR-03 — Iloggning av visad information
+
+- **TMBF-FR-03.1** Mallen ska bara skicka ärendedatan (`data`) i den bakomliggande tjänstens svar
+  till mikrofrontenden, aldrig informationsaccessuppgifterna (`informationsaccess`).
+- **TMBF-FR-03.2** Varje gång ärendedata hämtas ska mallen publicera ett iloggning-event med
+  informationsaccessuppgifterna och den information som visas för handläggaren, via det delade
+  BFF-ramverkets iloggningsklient. Varje event ska ha ett eget id.
+- **TMBF-FR-03.3** Om eventet inte kan publiceras, eller svaret saknar informationsaccessuppgifter,
+  ska mallen svara med ett fel utan ärendedata.
+- **TMBF-FR-03.4** Hämtning av uppgiftsbeskrivningen ska inte ge något iloggning-event.
+
+### TMBF-FR-04 — Genererat API-kontrakt
+
+- **TMBF-FR-04.1** Mallens API ska vara definierat i ett separat specifikationsrepo
+  (`rimfrost-template-micro-fe-bff-openapi`), och mallen ska implementera det genererade
+  gränssnittet därifrån i stället för egna ändpunkter och modeller.
+- **TMBF-FR-04.2** Mallens README ska beskriva hur man skapar och släpper specifikationsrepot för
+  en ny BFF.
 
 ---
 
@@ -62,7 +83,7 @@ integration som övriga BFF:er i plattformen.
 
 | API | Målgrupp | Specifikationsartefakt |
 |---|---|---|
-| Exempel-BFF-API | Illustrativt, ingen riktig konsument | Ingen specifikation — ersätts av den nya BFF:ns riktiga kontrakt |
+| Exempel-BFF-API | `rimfrost-template-micro-fe` | `rimfrost-template-micro-fe-bff-openapi` (`-jaxrs-spec`) — ersätts av den nya BFF:ns eget `<namn>-bff-openapi` |
 
 ---
 
